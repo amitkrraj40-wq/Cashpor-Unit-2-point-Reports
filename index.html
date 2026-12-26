@@ -26,6 +26,7 @@ h1{font-family:'Sora',sans-serif;font-weight:800;font-size:22px;margin:0;color:v
 .uploadbtn{background:var(--primary);color:#fff;font-weight:700;font-size:12px;padding:8px 15px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:none;font-family:'Inter',sans-serif}
 .uploadbtn:hover{filter:brightness(1.08)}
 .uploadbtn svg{width:13px;height:13px}
+#downloadBtn{margin-left:auto}
 #csvInput{display:none}
 .viewswitch,.modeswitch{display:flex;gap:8px;margin-bottom:12px}
 .viewswitch button,.modeswitch button{background:var(--surface);border:1px solid var(--line);color:var(--text-muted);font-family:'Sora',sans-serif;font-size:13px;font-weight:600;padding:9px 16px;border-radius:10px;cursor:pointer}
@@ -38,7 +39,9 @@ h1{font-family:'Sora',sans-serif;font-weight:800;font-size:22px;margin:0;color:v
 .ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ring-label .pct{font-family:'Sora',sans-serif;font-size:19px;font-weight:600}
 .ring-label .cap{font-family:'IBM Plex Mono',monospace;font-size:7.5px;color:var(--text-muted);margin-top:2px;text-align:center}
-.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 14px}
+.hero-stats.ph{grid-template-columns:repeat(3,1fr)}
+.hero-stats.ph .extra{display:none}
 .stat{border-left:2px solid var(--line);padding-left:11px}
 .stat .n{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600}
 .stat .l{font-size:9.5px;color:var(--text-muted);margin-top:2px}
@@ -71,6 +74,10 @@ td.total{color:var(--primary);font-weight:700;font-size:14px}
 .hl-booked{background:rgba(27,44,97,.09);color:var(--navy)}
 .hl-done{background:var(--success-soft);color:#0A6E5C}
 .pctcell{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#boardFoot td{padding:12px 13px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:var(--text);background:var(--surface-2);border-top:2px solid var(--line);white-space:nowrap}
+#boardFoot td:nth-child(2){text-align:left;font-family:'Inter',sans-serif;color:var(--navy)}
+#boardFoot td.total{color:var(--primary);font-size:14px}
+#boardFoot .conn-pct{display:block;font-size:10px;font-weight:700;color:var(--primary);margin-top:1px}
 .bar-track{width:56px;height:5px;border-radius:4px;background:var(--surface-2);overflow:hidden}
 .bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--primary),var(--success))}
 .badge{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 8px;border-radius:999px}
@@ -84,7 +91,8 @@ td.total{color:var(--primary);font-weight:700;font-size:14px}
 .resetbtn:hover{background:var(--coral-soft)}
 .attn-hint{font-size:11.5px;color:var(--text-faint);margin:-6px 0 14px}
 .hidden{display:none!important}
-@media(max-width:640px){.hero{grid-template-columns:1fr}.hero-stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.hero-stats:not(.ph){grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.hero{grid-template-columns:1fr}.hero-stats,.hero-stats.ph{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -125,13 +133,15 @@ td.total{color:var(--primary);font-weight:700;font-size:14px}
           </svg>
           <div class="ring-label"><div class="pct" id="teamPct">—</div><div class="cap">AVG vs<br>TARGET</div></div>
         </div>
-        <div class="hero-stats">
+        <div class="hero-stats" id="heroStats">
           <div class="stat"><div class="n" id="statAgents">—</div><div class="l">Agents</div></div>
           <div class="stat"><div class="n" id="statCampTotal">—</div><div class="l" id="statCampLabel">Total done consults</div></div>
           <div class="stat"><div class="n" id="statClinicTotal">—</div><div class="l" id="statClinicLabel">Total video calls</div></div>
+          <div class="stat extra"><div class="n" id="statConnFdb">—</div><div class="l">Connected FDB</div></div>
           <div class="stat"><div class="n" id="statTotalPts">—</div><div class="l">Team points</div></div>
           <div class="stat"><div class="n" id="statAvgPts">—</div><div class="l">Avg points / agent</div></div>
           <div class="stat"><div class="n" id="statTop">—</div><div class="l">Top performer</div></div>
+          <div class="stat extra"><div class="n" id="statCallTotal">—</div><div class="l">Total calls</div></div>
         </div>
       </div>
 
@@ -142,9 +152,13 @@ td.total{color:var(--primary);font-weight:700;font-size:14px}
           <button data-sort="total" class="active">Total</button>
           <button data-sort="name">Name</button>
         </div>
+        <button class="uploadbtn" id="downloadBtn" type="button" title="Download the report as an Excel file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Excel
+        </button>
       </div>
 
-      <div class="tablewrap"><table><thead><tr id="tableHead"></tr></thead><tbody id="board"></tbody></table></div>
+      <div class="tablewrap"><table><thead><tr id="tableHead"></tr></thead><tbody id="board"></tbody><tfoot id="boardFoot"></tfoot></table></div>
     </div>
 
     <div id="attendanceView" class="hidden">
@@ -207,7 +221,7 @@ AGENT_NAMES.forEach(n => { NAME_ROLE_MAP[normName(n)] = "Agent"; NAME_CANON_MAP[
 PHARMACIST_NAMES.forEach(n => { NAME_ROLE_MAP[normName(n)] = "Pharmacist"; NAME_CANON_MAP[normName(n)] = n; });
 const canonName = s => NAME_CANON_MAP[normName(s)] || s;
 
-let dataByRole = {}, currentView = null, sortKey = "total";
+let dataByRole = {}, currentView = null, sortKey = "total", lastFileName = "";
 
 const numToNum = v => { const n = parseFloat(String(v).replace(/,/g,'').trim()); return isNaN(n) ? 0 : n; };
 const fmt = n => Math.round(n).toLocaleString('en-IN');
@@ -298,6 +312,7 @@ function handleFile(evt){
       const roles = Object.keys(grouped);
       if(!roles.length) throw new Error("No valid rows found — check the Name/Agent column");
       dataByRole = grouped;
+      lastFileName = file.name;
       currentView = roles[0];
 
       const vs = $('viewSwitch');
@@ -364,6 +379,9 @@ function updateHero(){
   $('statTotalPts').textContent = fmt(totalPts);
   $('statAvgPts').textContent = fmt(avgPts);
   $('statTop').textContent = top ? titleCase(top.name.split(' ')[0]) : '—';
+  $('heroStats').classList.toggle('ph', isPh);
+  $('statConnFdb').textContent = fmt(sum('connFdbCount'));
+  $('statCallTotal').textContent = fmt(sum('callCount'));
 
   const target = currentTarget();
   const pct = target ? Math.round(avgPts/target*100) : 0;
@@ -373,7 +391,32 @@ function updateHero(){
   requestAnimationFrame(() => { ring.style.strokeDashoffset = 490 - 490*Math.min(pct/150,1); });
 }
 
+// Team total row at the bottom of the table, incl. how much of FDB / IMM got connected.
+function renderFoot(){
+  const active = (dataByRole[currentView] || []).filter(a => !a.missing);
+  const sum = k => active.reduce((s,a) => s + a[k], 0);
+  const target = currentTarget();
+  const fdb = sum('fdbTotal'), imm = sum('immTotal');
+  const rate = (n, d) => d > 0 ? (n / d * 100).toFixed(1).replace(/\.0$/, '') + '% connected' : '—';
+  const avgPct = active.length && target ? Math.round(sum('total') / active.length / target * 100) : 0;
+  $('boardFoot').innerHTML = !active.length ? '' : `<tr>
+      <td></td>
+      <td>Team total</td>
+      <td>${fmt(sum('bookedConsults'))}</td>
+      <td>${fmt(sum('doneConsults'))}</td>
+      <td>${fmt(sum('clinicCount'))}<span class="sub-pt">${fmt(sum('clinicPts'))} pt</span></td>
+      <td>${fmt(sum('callCount'))}<span class="sub-pt">${fmt(sum('callPts'))} pt</span></td>
+      <td>${fmt(fdb)}</td>
+      <td>${fmt(imm)}</td>
+      <td>${fmt(sum('connFdbCount'))}<span class="conn-pct">${rate(sum('connFdbCount'), fdb)}</span></td>
+      <td>${fmt(sum('connImmCount'))}<span class="conn-pct">${rate(sum('connImmCount'), imm)}</span></td>
+      <td class="total">${fmt(sum('total'))}</td>
+      <td><span class="badge ${avgPct >= 100 ? 'above' : 'below'}">avg ${avgPct}%</span></td>
+    </tr>`;
+}
+
 function render(){
+  renderFoot();
   const q = $('search').value.trim().toLowerCase();
   const target = currentTarget();
   const list = (dataByRole[currentView] || []).filter(a => a.name.toLowerCase().includes(q));
@@ -412,6 +455,82 @@ document.querySelectorAll('#sortByBar button').forEach(btn => btn.addEventListen
   sortKey = btn.dataset.sort;
   render();
 }));
+
+/* ============================ EXCEL REPORT ============================ */
+// Builds a workbook: Summary + one sheet per role (Agents, Pharmacists), same numbers as the table.
+function buildReportWorkbook(){
+  const target = currentTarget();
+  const days = target / DAILY_TARGET;
+  const roles = Object.keys(dataByRole).sort((a,b) => (a === 'Agent' ? 0 : 1) - (b === 'Agent' ? 0 : 1));
+  const pct = (v, z = '0%') => ({ t:'n', v, z });
+  const sum = (list, k) => list.reduce((s,a) => s + a[k], 0);
+  const all = r => dataByRole[r] || [];
+  const active = r => all(r).filter(a => !a.missing);
+  const byTotal = r => all(r).slice().sort((a,b) => b.total - a.total);
+  const roleLabel = r => prettify(r) + 's';
+  const wb = XLSX.utils.book_new();
+
+  // ---- Summary sheet ----
+  const avg = r => active(r).length ? sum(active(r),'total') / active(r).length : 0;
+  const metrics = [
+    ['Members (active)',    r => active(r).length],
+    ['On leave',            r => all(r).length - active(r).length],
+    ['Booked consults',     r => sum(active(r),'bookedConsults')],
+    ['Done consults',       r => sum(active(r),'doneConsults')],
+    ['Video calls',         r => sum(active(r),'clinicCount')],
+    ['Calls',               r => sum(active(r),'callCount')],
+    ['FDB',                 r => sum(active(r),'fdbTotal')],
+    ['IMM',                 r => sum(active(r),'immTotal')],
+    ['Connected FDB',       r => sum(active(r),'connFdbCount')],
+    ['Connected IMM',       r => sum(active(r),'connImmCount')],
+    ['Connected FDB %',     r => sum(active(r),'fdbTotal') ? pct(sum(active(r),'connFdbCount') / sum(active(r),'fdbTotal'), '0.0%') : null],
+    ['Connected IMM %',     r => sum(active(r),'immTotal') ? pct(sum(active(r),'connImmCount') / sum(active(r),'immTotal'), '0.0%') : null],
+    ['Team points',         r => sum(active(r),'total')],
+    ['Avg points / member', r => Math.round(avg(r))],
+    ['Avg vs target',       r => pct(target ? avg(r) / target : 0)],
+    ['Top performer',       r => { const t = byTotal(r).find(a => !a.missing); return t ? titleCase(t.name) : '—'; }]
+  ];
+  const summary = XLSX.utils.aoa_to_sheet([
+    ['Cashpor Unit-2 — Performance Report'],
+    [],
+    ['Generated on', new Date().toLocaleString('en-IN')],
+    ['Source file', lastFileName || '—'],
+    ['Days in period', days],
+    ['Target per member', target],
+    [],
+    ['Metric', ...roles.map(roleLabel)],
+    ...metrics.map(([label, fn]) => [label, ...roles.map(fn)])
+  ]);
+  summary['!cols'] = [{ wch:24 }, ...roles.map(() => ({ wch:18 }))];
+  XLSX.utils.book_append_sheet(wb, summary, 'Summary');
+
+  // ---- One sheet per role ----
+  const head = ['Rank','Name','Status','Booked','Done','Video Call','Video Call Pts','Call','Call Pts',
+                'FDB','IMM','Conn FDB','Conn FDB Pts','Conn IMM','Conn IMM Pts','Total Pts','vs Target'];
+  roles.forEach(r => {
+    let rank = 0;
+    const rows = byTotal(r).map(a => [
+      a.missing ? null : ++rank, titleCase(a.name), a.missing ? 'On Leave' : 'Active',
+      a.bookedConsults, a.doneConsults, a.clinicCount, a.clinicPts, a.callCount, a.callPts,
+      a.fdbTotal, a.immTotal, a.connFdbCount, a.connFdbPts, a.connImmCount, a.connImmPts,
+      a.total, a.missing || !target ? null : pct(a.total / target)
+    ]);
+    const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+    ws['!cols'] = head.map((h,i) => ({ wch: i === 1 ? 28 : Math.max(8, h.length + 2) }));
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:rows.length, c:head.length - 1 } }) };
+    XLSX.utils.book_append_sheet(wb, ws, roleLabel(r).replace(/[\[\]:*?\/\\]/g,'').slice(0,31));
+  });
+  return wb;
+}
+
+function downloadReport(){
+  $('err').style.display = 'none';
+  if(typeof XLSX === 'undefined'){ showError('Excel library did not load — check your internet connection and refresh the page.'); return; }
+  if(!Object.keys(dataByRole).length){ showError('Upload a file first.'); return; }
+  try{ XLSX.writeFile(buildReportWorkbook(), `Cashpor_Unit2_Report_${todayStr()}.xlsx`); }
+  catch(e){ showError('Could not create the Excel file: ' + e.message); }
+}
+$('downloadBtn').addEventListener('click', downloadReport);
 
 /* ============================ ATTENDANCE ============================ */
 // Saved in this browser's localStorage — works when the file is opened directly from your device.
